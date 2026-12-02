@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.api.v1.admin.categories.schemas import CategoryCreate
+from app.core.pagination import get_pagination
 from app.enums.movements import MovementType, TargetType
 
 from app.models.categories import Category
@@ -126,6 +127,32 @@ class CategoryService:
             raise CategoryNotFound()
         return await self.article_repo.get_by_category(
             category_id=category_id
+        )
+
+
+    async def get_all_pagination(
+        self,
+        page_size: int = 10,  
+        page: int = 1,
+        name: str | None = None,        
+        sort_by: str = 'id',            
+        sort_order: str = 'asc' 
+    ) -> list[Category]:
+        counter = await self.category_repo.count_all(
+            name=name
+        )
+            
+        pagination = get_pagination(
+            counter=counter,
+            page=page,
+            page_size=page_size
+        )
+        return await self.category_repo.get_all_pagination(
+            page_size=pagination['page_size'],
+            offset=pagination['offset'],
+            name=name,
+            sort_by=sort_by,           
+            sort_order=sort_order
         )
 
 

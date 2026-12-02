@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from .schemas import InvoiceCreate, InvoicePublic
+from .schemas import CheckoutResponse, InvoiceCreate
 
 from app.models.users import User
 
@@ -21,13 +21,13 @@ router = APIRouter()
 @router.post(
     '', 
     status_code=status.HTTP_201_CREATED, 
-    response_model=InvoicePublic
+    response_model=CheckoutResponse
 )
 async def create(
     data: InvoiceCreate,    
     user: User = client_dependency,
     db: AsyncSession = Depends(get_session)
-) -> InvoicePublic:
+) -> CheckoutResponse:
     service = CheckOutService(db=db)
 
     try:

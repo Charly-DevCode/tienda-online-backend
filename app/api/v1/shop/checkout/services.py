@@ -5,7 +5,7 @@ from app.models.invoice import Invoice
 from app.enums.movements import MovementType
 from app.enums.movements import TargetType
 
-from app.api.v1.shop.checkout.schemas import InvoiceCreate
+from app.api.v1.shop.checkout.schemas import CheckoutResponse, InvoiceCreate
 
 from .repository import InvoiceRepository
 
@@ -30,7 +30,8 @@ class CheckOutService:
         self, 
         data: InvoiceCreate,        
         user_id: int
-    )-> Invoice:
+    )-> CheckoutResponse:
+        data.client_id=user_id
         if not data.items:
             raise CartException();
 
@@ -55,8 +56,8 @@ class CheckOutService:
             )
 
             # Hacemos el pago
-            await self.payment_service.create_payment(
-                card=data.card,
+            payment = await self.payment_service.create_payment(
+                #card=data.card,
                 invoice=invoice_db
             )
 
@@ -73,8 +74,14 @@ class CheckOutService:
                 ),
             )
             
+            await self.db.commit()
             await self.db.refresh(invoice_db)
-            return invoice_db
+            return CheckoutResponse(
+                invoice_id=invoice_db.id,
+                invoice_number=invoice_db.invoice_number,
+                total=invoice_db.total,
+                client_secret=payment['client_secret']
+            )
         except Exception as e:
             await self.db.rollback()
             raise e

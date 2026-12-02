@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException 
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query 
 from fastapi import Path, status
 
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -96,3 +98,32 @@ async def get_all(
     brand_service = BrandService(db=db)
 
     return await brand_service.get_all()
+
+
+@router.get(
+    '', 
+    response_model=list[BrandResponse],
+    status_code=status.HTTP_200_OK
+)
+async def get_all_brands(     
+    page_size: int = Query(default=10, ge=1, le=50),
+    page: int = Query(default=1, ge=1),  
+    name: str | None = Query(default=None, min_length=2, max_length=50),       
+    sort_by: Literal['id', 'name'] = Query(
+        default='id', 
+        description='Campo por el cual ordenar'
+    ),    
+    sort_order: Literal['asc', 'desc'] = Query(
+        default='asc', 
+        description='Dirección del ordenamiento: asc o desc'
+    ),
+    db: AsyncSession = Depends(get_session)
+) -> list[BrandResponse]:
+    brand_service = BrandService(db=db)
+    return await brand_service.get_all_pagination(
+        page_size=page_size,
+        page=page,
+        name=name,
+        sort_by=sort_by,       
+        sort_order=sort_order
+    )

@@ -24,8 +24,8 @@ class InvoiceBase(BaseModel):
 
 
 class InvoiceCreate(InvoiceBase):
-    client_id: int
-    card: CardStripe
+    client_id: int | None = None
+    # card: CardStripe
 
     @staticmethod
     def generate_code(id: int) -> str:
@@ -42,3 +42,12 @@ class InvoicePublic(InvoiceBase):
     items: list[ItemPublic]   
       
     model_config = ConfigDict(from_attributes=True)
+
+
+class CheckoutResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    invoice_id: int
+    invoice_number: str
+    total: Decimal
+    client_secret: str

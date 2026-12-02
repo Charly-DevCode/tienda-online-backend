@@ -1,7 +1,9 @@
 import os
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.openapi.utils import get_openapi
 
@@ -9,7 +11,7 @@ from dotenv import load_dotenv
 
 from contextlib import asynccontextmanager
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
+# from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from app.core.config import settings
 from app.core.db import init_db
@@ -19,7 +21,7 @@ from app.api.v1.admin import router as admin_router
 from app.api.v1.shop import router as store_router
 from app.api.v1.auth.router import router as auth_router
 from app.api.v1.users.router import router as user_router
-from app.core.tasks import check_out_job
+# from app.core.tasks import check_out_job
 
 
 load_dotenv()
@@ -27,7 +29,7 @@ load_dotenv()
 @asynccontextmanager
 async def lifespan(app: FastAPI):    
     await init_db()
-
+    """
     scheduler = AsyncIOScheduler(timezone='America/Argentina/Buenos_Aires')
 
     scheduler.add_job(
@@ -40,16 +42,23 @@ async def lifespan(app: FastAPI):
         coalesce=True     # Si se solapan, junta las ejecuciones pendientes en una
     )
     scheduler.start()
+    """
 
     yield
     
-    scheduler.shutdown()
+    # scheduler.shutdown()
 
 app = FastAPI(    
     title=settings.PROJECT_NAME,
-    lifespan=lifespan,
+    lifespan=lifespan,    
     swagger_ui_parameters={'persistAuthorization': True}
 )
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request, exc):
+    print("VALIDATION ERROR:", exc.errors())
+    print("BODY RECEIVED:", await request.body())
+    return JSONResponse(status_code=422, content={"detail": exc.errors()})
 
 # --- 2. Añade esta función para limpiar el candado en Swagger ---
 def custom_openapi():

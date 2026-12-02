@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.api.v1.admin.brands.schemas import BrandCreate
+from app.core.pagination import get_pagination
 from app.enums.movements import MovementType, TargetType
 from app.models.brands import Brand
 from app.models.movements import GenericActivityLog
@@ -123,6 +124,32 @@ class BrandService:
             raise BrandNotFound()
         return await self.article_repo.get_by_brand(
             brand_id=brand_id
+        )
+
+
+    async def get_all_pagination(
+        self,
+        page_size: int = 10,  
+        page: int = 1,
+        name: str | None = None,        
+        sort_by: str = 'id',            
+        sort_order: str = 'asc' 
+    ) -> list[Brand]:
+        counter = await self.brand_repo.count_all(
+            name=name
+        )
+                
+        pagination = get_pagination(
+            counter=counter,
+            page=page,
+            page_size=page_size
+        )
+        return await self.brand_repo.get_all_pagination(
+            page_size=pagination['page_size'],
+            offset=pagination['offset'],
+            name=name,
+            sort_by=sort_by,           
+            sort_order=sort_order
         )
 
 
